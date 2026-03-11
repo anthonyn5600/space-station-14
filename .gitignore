@@ -309,3 +309,7 @@ Resources/MapImages
 
 # Direnv stuff
 .direnv/
+RECIPES.md
+.gitignore
+INGREDIENTS.md
+unit-test-summary.md

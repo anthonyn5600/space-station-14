@@ -30,6 +30,8 @@ using Content.Shared.Atmos.Components;
 using System.Linq;
 using Content.Shared.Damage.Components;
 using Content.Shared.Temperature.Components;
+using Content.Server.Botany.Components;
+using Content.Shared.VendingMachines;
 
 namespace Content.Server.NPC.Systems;
 
@@ -54,6 +56,7 @@ public sealed class NPCUtilitySystem : EntitySystem
     [Dependency] private readonly EntityWhitelistSystem _whitelistSystem = default!;
     [Dependency] private readonly MobThresholdSystem _thresholdSystem = default!;
     [Dependency] private readonly TurretTargetSettingsSystem _turretTargetSettings = default!;
+    [Dependency] private readonly SharedVendingMachineSystem _vendingSystem = default!;
 
     private EntityQuery<PuddleComponent> _puddleQuery;
     private EntityQuery<TransformComponent> _xformQuery;
@@ -379,6 +382,49 @@ public sealed class NPCUtilitySystem : EntitySystem
 
                     return temperature.CurrentTemperature <= con.MinTemp ? 1f : 0f;
                 }
+            case TargetNeedsWaterCon con:
+            {
+                if (!TryComp<PlantHolderComponent>(targetUid, out var holder))
+                    return 0f;
+
+                // Only care about trays that have a seed planted
+                if (holder.Seed == null)
+                    return 0f;
+
+                return holder.WaterLevel <= con.Threshold ? 1f : 0f;
+            }
+            case TargetNeedsWeedingCon con:
+            {
+                if (!TryComp<PlantHolderComponent>(targetUid, out var holder))
+                    return 0f;
+
+                return holder.WeedLevel >= con.Threshold ? 1f : 0f;
+            }
+            case TargetHarvestReadyCon:
+            {
+                if (!TryComp<PlantHolderComponent>(targetUid, out var holder))
+                    return 0f;
+
+                return holder.Harvest ? 1f : 0f;
+            }
+            case TargetTrayEmptyCon:
+            {
+                if (!TryComp<PlantHolderComponent>(targetUid, out var holder))
+                    return 0f;
+
+                return holder.Seed == null && !holder.Dead ? 1f : 0f;
+            }
+            case TargetSeedVendorCon con:
+            {
+                if (!TryComp<VendingMachineComponent>(targetUid, out var vendComp))
+                    return 0f;
+
+                if (vendComp.PackPrototypeId != con.PackPrototype)
+                    return 0f;
+
+                var available = _vendingSystem.GetAvailableInventory(targetUid, vendComp);
+                return available.Count > 0 ? 1f : 0f;
+            }
             default:
                 throw new NotImplementedException();
         }

@@ -104,6 +104,24 @@ public sealed partial class NPCSteeringSystem
                 // If we get to here then didn't succeed for reasons.
             }
 
+            // Door with access restrictions that NPC has access for — try to interact/open.
+            if (isDoor && isAccessRequired && (component.Flags & PathFlags.Access) != 0x0)
+            {
+                var accessDoorQuery = GetEntityQuery<DoorComponent>();
+
+                foreach (var ent in obstacleEnts)
+                {
+                    if (!accessDoorQuery.TryGetComponent(ent, out var door))
+                        continue;
+
+                    if (door.State != DoorState.Opening)
+                    {
+                        _interaction.InteractionActivate(uid, ent);
+                        return SteeringObstacleStatus.Continuing;
+                    }
+                }
+            }
+
             if ((component.Flags & PathFlags.Prying) != 0x0 && isDoor)
             {
                 var doorQuery = GetEntityQuery<DoorComponent>();

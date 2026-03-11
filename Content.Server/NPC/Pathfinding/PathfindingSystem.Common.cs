@@ -65,6 +65,11 @@ public sealed partial class PathfindingSystem
             {
                 modifier += 0.5f;
             }
+            // Door with access restriction that NPC may have credentials for
+            else if (isDoor && isAccess && (request.Flags & PathFlags.Access) != 0x0)
+            {
+                modifier += 0.5f;
+            }
             // Door we can force open one way or another
             else if (isDoor && isAccess && (request.Flags & PathFlags.Prying) != 0x0)
             {
@@ -81,6 +86,31 @@ public sealed partial class PathfindingSystem
             else
             {
                 return 0f;
+            }
+        }
+
+        // Buffer zone: penalize free-space polys adjacent to 2+ impassable obstacles
+        // (L-corners of tables, windows, grills, etc.). Only targets corner geometry
+        // where the NPC's body can't fit through the narrow diagonal gap.
+        {
+            var adjImpassableCount = 0;
+            foreach (var adj in end.Neighbors)
+            {
+                if ((request.CollisionLayer & adj.Data.CollisionMask) != 0x0 ||
+                    (request.CollisionMask & adj.Data.CollisionLayer) != 0x0)
+                {
+                    // Skip doors the NPC can open — those aren't real obstacles.
+                    var isDoor = (adj.Data.Flags & PathfindingBreadcrumbFlag.Door) != 0x0;
+                    if (isDoor)
+                        continue;
+
+                    adjImpassableCount++;
+                    if (adjImpassableCount >= 2)
+                    {
+                        modifier += 5f;
+                        break;
+                    }
+                }
             }
         }
 
@@ -127,8 +157,7 @@ public sealed partial class PathfindingSystem
             simplified.Add(vertices[^1]);
         }
 
-        // Check LOS and cut out more nodes
-        // TODO: Grid cast
+        // Check LOS and cut out more nodesd        // TODO: Grid cast
         // https://github.com/recastnavigation/recastnavigation/blob/c5cbd53024c8a9d8d097a4371215e3342d2fdc87/Detour/Source/DetourNavMeshQuery.cpp#L2455
         // Essentially you just do a raycast but a specialised version.
 

@@ -1,11 +1,11 @@
 meta:
   format: 7
   category: Map
-  engineVersion: 268.0.0
+  engineVersion: 272.0.0
   forkId: ""
   forkVersion: ""
-  time: 12/07/2025 22:21:20
-  entityCount: 28813
+  time: 03/08/2026 21:59:53
+  entityCount: 28826
 maps:
 - 780
 grids:
@@ -10949,6 +10949,8 @@ entities:
     - type: GridPathfinding
     - type: ImplicitRoof
     - type: ExplosionAirtightGrid
+    - type: TileHistory
+      chunkHistory: {}
   - uid: 11906
     components:
     - type: MetaData
@@ -11004,6 +11006,8 @@ entities:
     - type: GridPathfinding
     - type: ImplicitRoof
     - type: ExplosionAirtightGrid
+    - type: TileHistory
+      chunkHistory: {}
 - proto: AcousticGuitarInstrument
   entities:
   - uid: 19976
@@ -22755,6 +22759,28 @@ entities:
     components:
     - type: Transform
       pos: -48.5,-16.5
+      parent: 8364
+- proto: BotanyZoneMarker
+  entities:
+  - uid: 28815
+    components:
+    - type: Transform
+      pos: 43.5,-3.5
+      parent: 8364
+  - uid: 28816
+    components:
+    - type: Transform
+      pos: 48.5,-8.5
+      parent: 8364
+  - uid: 28817
+    components:
+    - type: Transform
+      pos: 45.5,-7.5
+      parent: 8364
+  - uid: 28832
+    components:
+    - type: Transform
+      pos: 46.5,-0.5
       parent: 8364
 - proto: BoxBeaker
   entities:
@@ -87252,23 +87278,6 @@ entities:
       parent: 8364
     - type: FaxMachine
       name: Captain
-- proto: FigureSpawner
-  entities:
-  - uid: 7074
-    components:
-    - type: Transform
-      pos: 56.5,1.5
-      parent: 8364
-  - uid: 11690
-    components:
-    - type: Transform
-      pos: 56.5,0.5
-      parent: 8364
-  - uid: 11691
-    components:
-    - type: Transform
-      pos: 12.5,10.5
-      parent: 8364
 - proto: filingCabinet
   entities:
   - uid: 15378
@@ -131289,6 +131298,28 @@ entities:
     - type: Transform
       pos: 39.5,-2.5
       parent: 8364
+- proto: KitchenZoneMarker
+  entities:
+  - uid: 10427
+    components:
+    - type: Transform
+      pos: 34.5,-6.5
+      parent: 8364
+  - uid: 28823
+    components:
+    - type: Transform
+      pos: 37.5,-4.5
+      parent: 8364
+  - uid: 28824
+    components:
+    - type: Transform
+      pos: 38.5,-9.5
+      parent: 8364
+  - uid: 28826
+    components:
+    - type: Transform
+      pos: 40.5,-5.5
+      parent: 8364
 - proto: Lamp
   entities:
   - uid: 5545
@@ -133173,6 +133204,23 @@ entities:
     components:
     - type: Transform
       pos: -31.488705,-11.49092
+      parent: 8364
+- proto: MechFigurineSpawner50
+  entities:
+  - uid: 7074
+    components:
+    - type: Transform
+      pos: 56.5,1.5
+      parent: 8364
+  - uid: 11690
+    components:
+    - type: Transform
+      pos: 56.5,0.5
+      parent: 8364
+  - uid: 11691
+    components:
+    - type: Transform
+      pos: 12.5,10.5
       parent: 8364
 - proto: MedicalBed
   entities:
@@ -135250,6 +135298,33 @@ entities:
     components:
     - type: Transform
       pos: -21.53196,-58.55052
+      parent: 8364
+- proto: PlushieSpawner50
+  entities:
+  - uid: 5445
+    components:
+    - type: Transform
+      pos: 4.5,11.5
+      parent: 8364
+  - uid: 11692
+    components:
+    - type: Transform
+      pos: 58.5,17.5
+      parent: 8364
+  - uid: 11693
+    components:
+    - type: Transform
+      pos: 12.5,11.5
+      parent: 8364
+  - uid: 15957
+    components:
+    - type: Transform
+      pos: -28.5,-55.5
+      parent: 8364
+  - uid: 21954
+    components:
+    - type: Transform
+      pos: -48.5,-12.5
       parent: 8364
 - proto: PortableFlasher
   entities:
@@ -142357,11 +142432,6 @@ entities:
     - type: Transform
       pos: 9.5,10.5
       parent: 8364
-  - uid: 10427
-    components:
-    - type: Transform
-      pos: 36.5,-9.5
-      parent: 8364
   - uid: 10429
     components:
     - type: Transform
@@ -147974,6 +148044,28 @@ entities:
     - type: Transform
       pos: 45.5,-5.5
       parent: 8364
+- proto: ServingTableMarker
+  entities:
+  - uid: 28819
+    components:
+    - type: Transform
+      pos: 35.5,-10.5
+      parent: 8364
+  - uid: 28820
+    components:
+    - type: Transform
+      pos: 36.5,-10.5
+      parent: 8364
+  - uid: 28821
+    components:
+    - type: Transform
+      pos: 37.5,-10.5
+      parent: 8364
+  - uid: 28822
+    components:
+    - type: Transform
+      pos: 38.5,-10.5
+      parent: 8364
 - proto: ShardGlass
   entities:
   - uid: 2285
@@ -153176,6 +153268,13 @@ entities:
     - type: Transform
       pos: 35.5,-38.5
       parent: 8364
+- proto: SpawnMobChef
+  entities:
+  - uid: 28818
+    components:
+    - type: Transform
+      pos: 36.5,-8.5
+      parent: 8364
 - proto: SpawnMobCleanBot
   entities:
   - uid: 21756
@@ -153203,6 +153302,13 @@ entities:
     components:
     - type: Transform
       pos: 5.5,-17.5
+      parent: 8364
+- proto: SpawnMobGardener
+  entities:
+  - uid: 28814
+    components:
+    - type: Transform
+      pos: 46.5,-7.5
       parent: 8364
 - proto: SpawnMobGoat
   entities:
@@ -161012,33 +161118,6 @@ entities:
     components:
     - type: Transform
       pos: 31.579891,15.170173
-      parent: 8364
-- proto: ToySpawner
-  entities:
-  - uid: 5445
-    components:
-    - type: Transform
-      pos: 4.5,11.5
-      parent: 8364
-  - uid: 11692
-    components:
-    - type: Transform
-      pos: 58.5,17.5
-      parent: 8364
-  - uid: 11693
-    components:
-    - type: Transform
-      pos: 12.5,11.5
-      parent: 8364
-  - uid: 15957
-    components:
-    - type: Transform
-      pos: -28.5,-55.5
-      parent: 8364
-  - uid: 21954
-    components:
-    - type: Transform
-      pos: -48.5,-12.5
       parent: 8364
 - proto: TrainingBomb
   entities:

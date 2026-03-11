@@ -67,3 +67,35 @@
   - type: ConditionalSpawner
     prototypes:
     - MobHonkBot
+
+- type: entity
+  parent: MarkerBase
+  id: SpawnMobGardener
+  name: gardener spawner
+  components:
+  - type: Sprite
+    layers:
+    - state: green
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: full
+    - sprite: Clothing/Uniforms/Jumpsuit/hydro.rsi
+      state: equipped-INNERCLOTHING
+  - type: ConditionalSpawner
+    prototypes:
+    - MobGardener
+
+- type: entity
+  parent: MarkerBase
+  id: SpawnMobChef
+  name: chef spawner
+  components:
+  - type: Sprite
+    layers:
+    - state: green
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: full
+    - sprite: Clothing/Uniforms/Jumpsuit/chef.rsi
+      state: equipped-INNERCLOTHING
+  - type: ConditionalSpawner
+    prototypes:
+    - MobChef

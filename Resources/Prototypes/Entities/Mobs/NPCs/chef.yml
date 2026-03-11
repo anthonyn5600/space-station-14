@@ -1,0 +1,92 @@
+# Chef NPC - autonomously cooks meals in the kitchen
+
+- type: startingGear
+  id: ChefNPCGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitChef
+    head: ClothingHeadHatChef
+    shoes: ClothingShoesColorBlack
+    back: ClothingBackpack
+    id: ChefPDA
+  storage:
+    back:
+      - KitchenKnife
+      - RollingPin
+      - ChefWaterBeaker
+      - LargeBeaker
+
+- type: entity
+  name: chef
+  parent: MobHuman
+  id: MobChef
+  components:
+  - type: NpcFactionMember
+    factions:
+      - NanoTrasen
+  - type: Loadout
+    prototypes:
+      - ChefNPCGear
+  - type: InputMover
+  - type: MobMover
+  - type: ChefConversation
+  - type: ActiveListener
+  - type: HTN
+    rootTask:
+      task: ChefCompound
+    blackboard:
+      VisionRadius: !type:Single
+        25
+      AggroVisionRadius: !type:Single
+        25
+      NavInteract: !type:Bool
+        true
+
+# Kitchen zone marker - placed by mappers to define the chef NPC's work area.
+- type: entity
+  id: KitchenZoneMarker
+  name: kitchen zone marker
+  parent: MarkerBase
+  components:
+  - type: KitchenZoneMarker
+    radius: 15
+  - type: Sprite
+    sprite: Markers/cross.rsi
+    state: red
+
+# Serving table marker - placed by mappers on specific tables where the chef serves food.
+- type: entity
+  id: ServingTableMarker
+  name: serving table marker
+  parent: MarkerBase
+  suffix: Place on table
+  components:
+  - type: ServingTableMarker
+  - type: Sprite
+    sprite: Markers/cross.rsi
+    state: blue
+
+# Chef's self-refilling water beaker
+- type: entity
+  parent: Beaker
+  id: ChefWaterBeaker
+  name: chef's water beaker
+  description: A self-refilling beaker used by the station chef. The water never seems to run out.
+  components:
+  - type: SolutionTransfer
+    transferAmount: 100
+    maxTransferAmount: 100
+    minTransferAmount: 100
+  - type: SolutionRegeneration
+    solution: beaker
+    generated:
+      reagents:
+      - ReagentId: Water
+        Quantity: 100
+    duration: 1
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 250
+        reagents:
+        - ReagentId: Water
+          Quantity: 250

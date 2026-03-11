@@ -1,0 +1,476 @@
+# Gardener NPC HTN Behavior Tree (Order-Driven)
+# Priority: Deliver > RetrieveFromFridge > StoreInFridge > ClearDead > Harvest > Water > TendGrowth > WeedOrder > PlantSeed > GetSeed > WeedAll > Idle
+# The gardener acts on player orders and proactively maintains trays.
+
+- type: htnCompound
+  id: GardenerCompound
+  branches:
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GardenerDeliverCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GardenerRetrieveFromFridgeCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GardenerStoreInFridgeCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GardenerClearDeadCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GardenerHarvestOrderCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GardenerWaterOrderCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GardenerTendGrowthCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GardenerWeedOrderCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GardenerPlantSeedCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GardenerGetSeedCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: GardenerWeedAllCompound
+    - tasks:
+        - !type:HTNCompoundTask
+          task: IdleCompound
+
+# 1. Deliver produce to player: holding produce + delivery requested
+#    → find player → move → hand off → mark complete
+- type: htnCompound
+  id: GardenerDeliverCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:HasOrderPrecondition
+              status: DeliveryRequested
+            - !type:HoldingProducePrecondition
+          operator: !type:SelectPlayerOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: MeleeRange
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:TargetInRangePrecondition
+              targetKey: Target
+              rangeKey: InteractRange
+          operator: !type:DeliverToPlayerOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MarkOrderAfterDeliverOperator
+
+# 2. Retrieve produce from fridge: delivery requested but not holding produce
+#    → find fridge → move → take from fridge
+- type: htnCompound
+  id: GardenerRetrieveFromFridgeCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:HasOrderPrecondition
+              status: DeliveryRequested
+            - !type:HoldingProducePrecondition
+              invert: true
+          operator: !type:SelectNearbyFridgeOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickUpToolOperator
+            stow: true
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: MeleeRange
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:TargetInRangePrecondition
+              targetKey: Target
+              rangeKey: InteractRange
+          operator: !type:RetrieveFromFridgeOperator
+
+# 3. Store produce in fridge: bag has produce (after harvest)
+#    → find fridge → move → dump bag into fridge → mark order InFridge
+- type: htnCompound
+  id: GardenerStoreInFridgeCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:BagHasItemsPrecondition
+          operator: !type:SelectNearbyFridgeOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: MeleeRange
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:TargetInRangePrecondition
+              targetKey: Target
+              rangeKey: InteractRange
+          operator: !type:StoreBagInFridgeOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MarkOrderAfterStoreOperator
+
+# 4. Clear dead plants: ordered tray has dead plant
+#    → find dead tray → stow tool → move → interact (clears dead matter)
+- type: htnCompound
+  id: GardenerClearDeadCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:SelectOrderTrayOperator
+            filter: Dead
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickUpToolOperator
+            stow: true
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: MeleeRange
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:TargetInRangePrecondition
+              targetKey: Target
+              rangeKey: InteractRange
+          operator: !type:InteractWithOperator
+            targetKey: Target
+
+# 5. Harvest ordered tray: tray is harvest-ready
+#    → find ready tray → stow tool → move → harvest → pick up produce
+- type: htnCompound
+  id: GardenerHarvestOrderCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:SelectOrderTrayOperator
+            filter: HarvestReady
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickUpToolOperator
+            stow: true
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: MeleeRange
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:TargetInRangePrecondition
+              targetKey: Target
+              rangeKey: InteractRange
+          operator: !type:InteractWithOperator
+            targetKey: Target
+
+        # Mark Harvested immediately so the cleanup system doesn't reset to Pending.
+        - !type:HTNPrimitiveTask
+          operator: !type:MarkOrderStatusOperator
+            fromStatus: ReadyToHarvest
+            toStatus: Harvested
+
+        - !type:HTNPrimitiveTask
+          operator: !type:CollectProduceInBagOperator
+
+# 5. Water ordered tray: tray needs water
+#    → find dry tray → get bucket → move → water
+- type: htnCompound
+  id: GardenerWaterOrderCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:SelectOrderTrayOperator
+            filter: NeedsWater
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickUpToolOperator
+            tag: Bucket
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: MeleeRange
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:TargetInRangePrecondition
+              targetKey: Target
+              rangeKey: InteractRange
+          operator: !type:InteractWithOperator
+            targetKey: Target
+
+# 7. Tend growth: player requested speed-up, tray has TendingRequested status
+#    → find tending-requested tray → stow tool → move → tend (AffectGrowth)
+- type: htnCompound
+  id: GardenerTendGrowthCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:SelectOrderTrayOperator
+            filter: NeedsTending
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickUpToolOperator
+            stow: true
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: MeleeRange
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:TargetInRangePrecondition
+              targetKey: Target
+              rangeKey: InteractRange
+          operator: !type:TendGrowthOperator
+
+# 8. Weed ordered tray: tray needs weeding
+#    → find weedy tray → get hoe → move → weed
+- type: htnCompound
+  id: GardenerWeedOrderCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:SelectOrderTrayOperator
+            filter: NeedsWeeding
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickUpToolOperator
+            tag: Hoe
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: MeleeRange
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:TargetInRangePrecondition
+              targetKey: Target
+              rangeKey: InteractRange
+          operator: !type:InteractWithOperator
+            targetKey: Target
+
+# 7. Proactive weeding: weed ANY tray in botany zone (not just order-linked)
+#    → find weedy tray via utility query → get hoe → move → weed
+- type: htnCompound
+  id: GardenerWeedAllCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: NearbyWeedyTrays
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickUpToolOperator
+            tag: Hoe
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: MeleeRange
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:TargetInRangePrecondition
+              targetKey: Target
+              rangeKey: InteractRange
+          operator: !type:InteractWithOperator
+            targetKey: Target
+
+# 8. Plant seed in empty tray: has pending order + seed in backpack
+#    → find empty tray → pick up seed → move → plant → link tray to order
+- type: htnCompound
+  id: GardenerPlantSeedCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:HasOrderPrecondition
+              status: Pending
+            - !type:HasSeedPrecondition
+          operator: !type:UtilityOperator
+            proto: NearbyEmptyTrays
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickUpSeedOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: MeleeRange
+
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:TargetInRangePrecondition
+              targetKey: Target
+              rangeKey: InteractRange
+          operator: !type:InteractWithOperator
+            targetKey: Target
+
+        - !type:HTNPrimitiveTask
+          operator: !type:AssignTrayToOrderOperator
+
+# 8. Get seed from vendor: has pending order but no seed
+#    → stow tool → find vendor → move → vend order-specific seed → stow seed
+- type: htnCompound
+  id: GardenerGetSeedCompound
+  branches:
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:HasOrderPrecondition
+              status: Pending
+            - !type:HasSeedPrecondition
+              invert: true
+          operator: !type:PickUpToolOperator
+            stow: true
+
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: NearbySeedVendors
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: false
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: MeleeRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:VendSeedOperator
+            orderBased: true
+
+        - !type:HTNPrimitiveTask
+          operator: !type:PickUpToolOperator
+            stow: true
+
+# ── Utility Queries ──────────────────────────────────────────────────
+
+- type: utilityQuery
+  id: NearbyDryTrays
+  query:
+    - !type:ComponentQuery
+      components:
+        - type: PlantHolder
+  considerations:
+    - !type:TargetNeedsWaterCon
+      threshold: 70
+      curve: !type:BoolCurve
+    - !type:TargetDistanceCon
+      curve: !type:PresetCurve
+        preset: TargetDistance
+    - !type:TargetAccessibleCon
+      curve: !type:BoolCurve
+
+- type: utilityQuery
+  id: NearbyWeedyTrays
+  query:
+    - !type:ComponentQuery
+      components:
+        - type: PlantHolder
+  considerations:
+    - !type:TargetNeedsWeedingCon
+      threshold: 2
+      curve: !type:BoolCurve
+    - !type:TargetDistanceCon
+      curve: !type:PresetCurve
+        preset: TargetDistance
+    - !type:TargetAccessibleCon
+      curve: !type:BoolCurve
+
+- type: utilityQuery
+  id: NearbyHarvestableTrays
+  query:
+    - !type:ComponentQuery
+      components:
+        - type: PlantHolder
+  considerations:
+    - !type:TargetHarvestReadyCon
+      curve: !type:BoolCurve
+    - !type:TargetDistanceCon
+      curve: !type:PresetCurve
+        preset: TargetDistance
+    - !type:TargetAccessibleCon
+      curve: !type:BoolCurve
+
+- type: utilityQuery
+  id: NearbyEmptyTrays
+  query:
+    - !type:ComponentQuery
+      components:
+        - type: PlantHolder
+  considerations:
+    - !type:TargetTrayEmptyCon
+      curve: !type:BoolCurve
+    - !type:TargetDistanceCon
+      curve: !type:PresetCurve
+        preset: TargetDistance
+    - !type:TargetAccessibleCon
+      curve: !type:BoolCurve
+
+- type: utilityQuery
+  id: NearbySeedVendors
+  query:
+    - !type:ComponentQuery
+      components:
+        - type: VendingMachine
+          pack: MegaSeedServitorInventory
+  considerations:
+    - !type:TargetSeedVendorCon
+      packPrototype: MegaSeedServitorInventory
+      curve: !type:BoolCurve
+    - !type:TargetDistanceCon
+      curve: !type:PresetCurve
+        preset: TargetDistance
+    - !type:TargetAccessibleCon
+      curve: !type:BoolCurve

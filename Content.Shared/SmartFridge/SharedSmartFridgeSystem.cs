@@ -104,6 +104,12 @@ public abstract class SharedSmartFridgeSystem : EntitySystem
         if (ent.Comp.ContainedEntries.TryGetValue(key, out var contained))
         {
             contained.Remove(GetNetEntity(args.Entity));
+
+            if (contained.Count == 0)
+            {
+                ent.Comp.ContainedEntries.Remove(key);
+                ent.Comp.Entries.Remove(key);
+            }
         }
 
         Dirty(ent);

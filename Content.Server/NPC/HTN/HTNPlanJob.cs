@@ -141,7 +141,9 @@ public sealed class HTNPlanJob : Job<HTNPlan>
         var (valid, effects) = await primitive.Operator.Plan(blackboard, Cancellation);
 
         if (!valid)
+        {
             return false;
+        }
 
         blackboard.ReadOnly = false;
 

@@ -6,7 +6,9 @@ using System.Threading.Tasks;
 using Content.Server.Administration.Managers;
 using Content.Server.Destructible;
 using Content.Server.NPC.Systems;
+using Content.Shared.Access;
 using Content.Shared.Access.Components;
+using Robust.Shared.Prototypes;
 using Content.Shared.Administration;
 using Content.Shared.Climbing.Components;
 using Content.Shared.Doors.Components;
@@ -445,7 +447,18 @@ namespace Content.Server.NPC.Pathfinding
                 return PathFlags.None;
             }
 
-            return GetFlags(npc.Blackboard);
+            var flags = GetFlags(npc.Blackboard);
+
+            // Also check the entity's AccessComponent directly — the blackboard
+            // may not have access tags even when the entity does (e.g. via AccessComponent).
+            if ((flags & PathFlags.Access) == 0 &&
+                TryComp<AccessComponent>(uid, out var access) &&
+                access.Tags.Count > 0)
+            {
+                flags |= PathFlags.Access;
+            }
+
+            return flags;
         }
 
         public PathFlags GetFlags(NPCBlackboard blackboard)
@@ -470,6 +483,22 @@ namespace Content.Server.NPC.Pathfinding
             if (blackboard.TryGetValue<bool>(NPCBlackboard.NavInteract, out var interact, EntityManager) && interact)
             {
                 flags |= PathFlags.Interact;
+            }
+
+            // Check if the NPC has any access tags (e.g. from an ID card).
+            if (blackboard.TryGetValue<ICollection<ProtoId<AccessLevelPrototype>>>(NPCBlackboard.Access, out var accessTags, EntityManager) && accessTags.Count > 0)
+            {
+                flags |= PathFlags.Access;
+            }
+
+            // Fallback: check the entity's AccessComponent directly — the blackboard
+            // may not have access tags even when the entity does (e.g. via ID card in loadout).
+            if ((flags & PathFlags.Access) == 0 &&
+                blackboard.TryGetValue<EntityUid>(NPCBlackboard.Owner, out var owner, EntityManager) &&
+                TryComp<AccessComponent>(owner, out var access) &&
+                access.Tags.Count > 0)
+            {
+                flags |= PathFlags.Access;
             }
 
             return flags;

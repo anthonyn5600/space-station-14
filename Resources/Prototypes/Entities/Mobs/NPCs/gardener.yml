@@ -1,0 +1,78 @@
+# Gardener NPC - autonomously maintains hydroponics trays
+
+- type: startingGear
+  id: GardenerNPCGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitHydroponics
+    shoes: ClothingShoesColorBrown
+    back: ClothingBackpackHydroponics
+    belt: PlantBag
+    id: BotanistPDA
+  storage:
+    back:
+      - GardenerBucket
+      - HydroponicsToolMiniHoe
+
+- type: entity
+  name: gardener
+  parent: MobHuman
+  id: MobGardener
+  components:
+  - type: NpcFactionMember
+    factions:
+      - NanoTrasen
+  - type: Loadout
+    prototypes:
+      - GardenerNPCGear
+  - type: InputMover
+  - type: MobMover
+  - type: GardenerConversation
+  - type: ActiveListener
+  - type: HTN
+    rootTask:
+      task: GardenerCompound
+    blackboard:
+      VisionRadius: !type:Single
+        25
+      AggroVisionRadius: !type:Single
+        25
+      NavInteract: !type:Bool
+        true
+
+# Botany zone marker - placed by mappers to define the gardener NPC's work area.
+- type: entity
+  id: BotanyZoneMarker
+  name: botany zone marker
+  parent: MarkerBase
+  components:
+  - type: BotanyZoneMarker
+    radius: 15
+  - type: Sprite
+    sprite: Markers/cross.rsi
+    state: green
+
+# Gardener's self-refilling bucket
+- type: entity
+  parent: Bucket
+  id: GardenerBucket
+  name: gardener's bucket
+  description: A self-refilling bucket used by the station gardener. The water never seems to run out.
+  components:
+  - type: SolutionTransfer
+    transferAmount: 100
+    maxTransferAmount: 100
+    minTransferAmount: 100
+  - type: SolutionRegeneration
+    solution: drink
+    generated:
+      reagents:
+      - ReagentId: Water
+        Quantity: 100
+    duration: 1
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 250
+        reagents:
+        - ReagentId: Water
+          Quantity: 250

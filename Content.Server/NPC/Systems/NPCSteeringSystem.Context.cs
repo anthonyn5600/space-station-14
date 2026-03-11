@@ -4,6 +4,7 @@ using Content.Server.Examine;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Pathfinding;
 using Content.Shared.Climbing;
+using Content.Shared.Doors.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Movement.Components;
 using Content.Shared.NPC;
@@ -502,7 +503,8 @@ public sealed partial class NPCSteeringSystem
         int layer,
         int mask,
         TransformComponent xform,
-        Span<float> danger)
+        Span<float> danger,
+        PathFlags flags)
     {
         var objectRadius = 0.25f;
         var detectionRadius = MathF.Max(0.35f, agentRadius + objectRadius);
@@ -511,7 +513,6 @@ public sealed partial class NPCSteeringSystem
 
         foreach (var ent in ents)
         {
-            // TODO: If we can access the door or smth.
             if (!_physicsQuery.TryGetComponent(ent, out var otherBody) ||
                 !otherBody.Hard ||
                 !otherBody.CanCollide ||
@@ -519,6 +520,17 @@ public sealed partial class NPCSteeringSystem
                 (mask & otherBody.CollisionLayer) == 0x0 &&
                 (layer & otherBody.CollisionMask) == 0x0)
             {
+                continue;
+            }
+
+            // If this is a door the NPC can interact with, don't treat it as an obstacle.
+            // Click closed doors open; skip doors already opening/open.
+            if (_doorQuery.TryGetComponent(ent, out var door) &&
+                ((flags & PathFlags.Interact) != 0 || (flags & PathFlags.Access) != 0))
+            {
+                if (door.State != DoorState.Open && door.State != DoorState.Opening)
+                    _interaction.InteractionActivate(uid, ent);
+
                 continue;
             }
 

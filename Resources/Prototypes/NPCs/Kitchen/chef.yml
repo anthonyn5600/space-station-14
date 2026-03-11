@@ -1,0 +1,298 @@
+# Chef NPC HTN Behavior Tree
+# Phase 1 + Phase 2 + Phase 3: Full cooking cycle with reagent mixing, vending, slicing, and rolling.
+
+- type: htnCompound
+  id: ChefCompound
+  branches:
+    # 1. Place cooked food on serving table (combined find+move+place operator).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: PlaceOnTable
+            - !type:ChefHoldingItemPrecondition
+          operator: !type:ChefPlaceOnTableOperator
+
+    # 2. Collect result from microwave (uses stored microwave UID from cooking).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: CollectResult
+          operator: !type:ChefFindCookingMicrowaveOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: InteractRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:ChefCollectResultOperator
+
+    # 3. Start cooking and wait for microwave (uses stored microwave UID).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: Cooking
+          operator: !type:ChefFindCookingMicrowaveOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: InteractRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:ChefStartCookingOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:ChefWaitForCookingOperator
+
+    # 4a. Load sub-recipe result into STORED microwave (second pass, e.g., bun for burger).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: LoadMicrowave
+            - !type:ChefHoldingItemPrecondition
+            - !type:ChefSubRecipeCompletePrecondition
+          operator: !type:ChefFindCookingMicrowaveOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: InteractRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:ChefLoadMicrowaveOperator
+
+    # 4b. Load ingredient into microwave (first pass).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: LoadMicrowave
+            - !type:ChefHoldingItemPrecondition
+          operator: !type:UtilityOperator
+            proto: NearbyMicrowaves
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: InteractRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:ChefLoadMicrowaveOperator
+
+    # 4c. Gather extra ingredient (vendor → locker → ground).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: GatherExtraIngredients
+          operator: !type:ChefTakeFromStorageOperator
+
+    # 5. Gather ingredient.
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: GatherRaw
+          operator: !type:ChefFindIngredientOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: InteractRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:ChefPickUpTargetOperator
+
+    # 6. Phase 3: Slice food (reagent mixing done, has pending Slice step).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: PrepareIntermediates
+            - !type:ChefReagentMixingDonePrecondition
+            - !type:ChefHasPendingCraftStepPrecondition
+              stepType: Slice
+          operator: !type:ChefSliceFoodOperator
+
+    # 7. Phase 3: Roll food (reagent mixing done, has pending Roll step).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: PrepareIntermediates
+            - !type:ChefReagentMixingDonePrecondition
+            - !type:ChefHasPendingCraftStepPrecondition
+              stepType: Roll
+          operator: !type:ChefRollFoodOperator
+
+    # 8. Phase 2: Collect reaction product (all reagents poured, no craft steps remaining).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: PrepareIntermediates
+            - !type:ChefAllReagentsPouredPrecondition
+            - !type:ChefNoPendingCraftStepsPrecondition
+          operator: !type:ChefCollectReactionProductOperator
+
+    # 9. Phase 2: Pour reagent into mixing bowl (holding container).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: PrepareIntermediates
+            - !type:ChefHoldingItemPrecondition
+            - !type:ChefHasUnpouredReagentsPrecondition
+          operator: !type:ChefPourReagentsOperator
+
+    # 10. Fill water from sink (not holding, next unpoured reagent is Water).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: PrepareIntermediates
+            - !type:ChefHoldingItemPrecondition
+              invert: true
+            - !type:ChefNeedsWaterPrecondition
+          operator: !type:ChefFindSinkOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: InteractRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:ChefFillFromSinkOperator
+
+    # 11. Phase 2: Gather reagent container (not holding, need to pour).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: PrepareIntermediates
+            - !type:ChefHoldingItemPrecondition
+              invert: true
+            - !type:ChefHasUnpouredReagentsPrecondition
+          operator: !type:ChefFindReagentContainerOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: InteractRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:ChefPickUpTargetOperator
+
+    # 11a. Gardener cooperation: find gardener and request crop.
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: RequestGardener
+          operator: !type:ChefFindGardenerOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: GardenerCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: InteractRange
+
+        - !type:HTNPrimitiveTask
+          operator: !type:ChefRequestGardenerOperator
+
+    # 11b. Wait for gardener confirmation, then wait for produce in SmartFridge.
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: WaitForGardener
+          operator: !type:ChefWaitForGardenerConfirmationOperator
+
+        - !type:HTNPrimitiveTask
+          operator: !type:ChefWaitForGardenOperator
+
+    # 11c. Grind produce item (e.g., WheatBushel → flour) when holding grindable.
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: GatherVendItems
+            - !type:ChefHoldingGrindablePrecondition
+          operator: !type:ChefGrindProduceOperator
+
+    # 11d. Gather vending need item (vendor → locker → ground).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:ChefTaskStatusPrecondition
+              status: GatherVendItems
+          operator: !type:ChefVendItemOperator
+
+    # 12. Select a recipe (no current task).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          preconditions:
+            - !type:NoActiveChefTaskPrecondition
+          operator: !type:SelectChefRecipeOperator
+
+    # 13. Wander to microwave when idle (keeps chef near kitchen equipment).
+    - tasks:
+        - !type:HTNPrimitiveTask
+          operator: !type:UtilityOperator
+            proto: NearbyMicrowaves
+
+        - !type:HTNPrimitiveTask
+          operator: !type:MoveToOperator
+            pathfindInPlanning: true
+            removeKeyOnFinish: false
+            targetKey: TargetCoordinates
+            pathfindKey: TargetPathfind
+            rangeKey: InteractRange
+
+    # 14. Fallback: idle.
+    - tasks:
+        - !type:HTNCompoundTask
+          task: IdleCompound
+
+# Utility queries for kitchen equipment.
+
+- type: utilityQuery
+  id: NearbyMicrowaves
+  query:
+    - !type:ComponentQuery
+      components:
+        - type: Microwave
+  considerations:
+    - !type:TargetDistanceCon
+      curve: !type:PresetCurve
+        preset: TargetDistance
+    - !type:TargetAccessibleCon
+      curve: !type:BoolCurve
